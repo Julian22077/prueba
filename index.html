@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Juego Draft NBA</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #111;
+      color: white;
+    }
+
+    select, input {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: none;
+      margin: 5px;
+      width: 260px;
+    }
+
+    button {
+      padding: 10px;
+      cursor: pointer;
+      border-radius: 5px;
+      border: none;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 20px;
+    }
+
+    li {
+      background: #222;
+      margin: 5px auto;
+      padding: 10px;
+      border-radius: 5px;
+      width: 260px;
+    }
+
+    #sugerencias {
+      background: #222;
+      width: 260px;
+      margin: 5px auto;
+      border-radius: 5px;
+      text-align: left;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .item-sugerencia {
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .item-sugerencia:hover {
+      background: #333;
+    }
+  </style>
+
+</head>
+<body>
+
+  <h1>Adivina el Draft NBA 🏀</h1>
+
+  <select id="selectorDraft">
+    <option value="2018">Draft 2018</option>
+    <option value="2011">Draft 2011</option>
+    <option value="2015">Draft 2015</option>
+    <option value="2020">Draft 2020</option>
+    <option value="2023">Draft 2023</option>
+  </select>
+
+  <br>
+
+  <input type="text" id="inputJugador" placeholder="Escribe un jugador...">
+  <button onclick="verificar()">Adivinar</button>
+
+  <div id="sugerencias"></div>
+
+  <p id="mensaje"></p>
+
+  <ul id="lista"></ul>
+
+  <script>
+    const API_KEY = "63365c64-f024-42e5-bf26-56d1e6600ca0";
+
+    const drafts = {
+      "2018": [
+        "Deandre Ayton",
+        "Marvin Bagley III",
+        "Luka Doncic",
+        "Jaren Jackson Jr.",
+        "Trae Young",
+        "Mohamed Bamba",
+        "Wendell Carter Jr",
+        "Collin Sexton",
+        "Kevin Knox",
+        "Mikal Bridges"
+      ],
+
+      "2011": [
+        "Kyrie Irving",
+        "Derrick Williams",
+        "Enes Kanter",
+        "Tristan Thompson",
+        "Jonas Valanciunas",
+        "Jan Vesely",
+        "Bismack Biyombo",
+        "Brandon Knight",
+        "Kemba Walker",
+        "Jimmer Fredette"
+      ],
+
+      "2015": [
+        "Karl-Anthony Towns",
+        "D'Angelo Russell",
+        "Jahlil Okafor",
+        "Kristaps Porzingis",
+        "Mario Hezonja",
+        "Willie Cauley-Stein",
+        "Emmanuel Mudiay",
+        "Stanley Johnson",
+        "Frank Kaminsky",
+        "Justise Winslow"
+      ],
+
+      "2020": [
+        "Anthony Edwards",
+        "James Wiseman",
+        "LaMelo Ball",
+        "Patrick Williams",
+        "Isaac Okoro",
+        "Onyeka Okongwu",
+        "Killian Hayes",
+        "Obi Toppin",
+        "Deni Avdija",
+        "Jalen Smith"
+      ],
+
+      "2023": [
+        "Victor Wembanyama",
+        "Brandon Miller",
+        "Scoot Henderson",
+        "Amen Thompson",
+        "Ausar Thompson",
+        "Anthony Black",
+        "Bilal Coulibaly",
+        "Jarace Walker",
+        "Taylor Hendricks",
+        "Cason Wallace"
+      ]
+    };
+
+    let añoActual = "2018";
+    let draft = drafts[añoActual];
+    let adivinados = [];
+
+    const input = document.getElementById("inputJugador");
+    const sugerenciasDiv = document.getElementById("sugerencias");
+    const selector = document.getElementById("selectorDraft");
+
+    function actualizarLista() {
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+
+      draft.forEach(jugador => {
+        if (adivinados.includes(jugador)) {
+          lista.innerHTML += `<li>✅ ${jugador}</li>`;
+        } else {
+          lista.innerHTML += `<li>❓</li>`;
+        }
+      });
+    }
+
+    // 🔄 CAMBIAR DRAFT
+    selector.addEventListener("change", () => {
+      añoActual = selector.value;
+      draft = drafts[añoActual];
+      adivinados = [];
+
+      document.getElementById("mensaje").textContent = "";
+      input.value = "";
+      sugerenciasDiv.innerHTML = "";
+
+      actualizarLista();
+    });
+
+    // 🔥 AUTOCOMPLETE
+    let timeout = null;
+
+    input.addEventListener("input", () => {
+      const texto = input.value.trim();
+
+      clearTimeout(timeout);
+
+      if (texto.length < 2) {
+        sugerenciasDiv.innerHTML = "";
+        return;
+      }
+
+      timeout = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://api.balldontlie.io/v1/players?search=${texto}`, {
+            headers: {
+              "Authorization": "63365c64-f024-42e5-bf26-56d1e6600ca0"
+            }
+          });
+
+          if (!res.ok) return;
+
+          const data = await res.json();
+          mostrarSugerencias(data.data);
+
+        } catch (error) {
+          console.log(error);
+        }
+      }, 400);
+    });
+
+    function mostrarSugerencias(jugadores) {
+      sugerenciasDiv.innerHTML = "";
+
+      jugadores.slice(0, 5).forEach(j => {
+        const nombre = j.first_name + " " + j.last_name;
+
+        const item = document.createElement("div");
+        item.textContent = nombre;
+        item.classList.add("item-sugerencia");
+
+        item.addEventListener("click", () => {
+          input.value = nombre;
+          sugerenciasDiv.innerHTML = "";
+        });
+
+        sugerenciasDiv.appendChild(item);
+      });
+    }
+
+    // ✅ VERIFICAR
+    function verificar() {
+      const mensaje = document.getElementById("mensaje");
+      const texto = input.value.trim().toLowerCase();
+
+      if (!texto) return;
+
+      const jugadorCorrecto = draft.find(j =>
+        j.toLowerCase().includes(texto)
+      );
+
+      if (jugadorCorrecto) {
+        if (!adivinados.includes(jugadorCorrecto)) {
+          adivinados.push(jugadorCorrecto);
+          mensaje.textContent = "✅ Correcto";
+        } else {
+          mensaje.textContent = "⚠️ Ya lo habías adivinado";
+        }
+      } else {
+        mensaje.textContent = "❌ No es del draft";
+      }
+
+      actualizarLista();
+      input.value = "";
+      sugerenciasDiv.innerHTML = "";
+    }
+
+    actualizarLista();
+  </script>
+
+</body>
+</html>
